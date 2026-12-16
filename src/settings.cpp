@@ -24,6 +24,16 @@ std::wstring folder() {
 
 }  // namespace
 
+bool Settings::isFirstRun() {
+    const std::wstring directory = folder();
+    if (directory.empty()) return false;
+    if (GetFileAttributesW((directory + L"\\settings.ini").c_str()) != INVALID_FILE_ATTRIBUTES) {
+        return false;
+    }
+    const DWORD error = GetLastError();
+    return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+}
+
 Settings Settings::load() {
     Settings settings;
     const std::wstring directory = folder();

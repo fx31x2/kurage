@@ -34,6 +34,7 @@ private:
     void drawFrame();
     void placeClickTarget();
     void toggleJellyfishMenu();
+    void loadSettings();
     void applySettings();
     void showTrayMenu(int x, int y);
 

@@ -39,6 +39,7 @@ private:
     };
 
     Strand makeStrand(float anchor, int count, float strength, std::mt19937& random) const;
+    void chooseDestination(Vec2 bounds, std::mt19937& random);
     void steer(float dt, Vec2 bounds, std::mt19937& random);
     void swim(float dt);
     void trail(std::vector<Strand>& strands, const Sway& sway, double time);
@@ -56,8 +57,12 @@ private:
     Vec2 velocity_;
     float size_;
     float angle_;
-    float wanderAngle_ = 0;
-    float wanderTime_ = 0;
+    Vec2 destination_;
+    float journeyTime_ = 0;  // 次の行き先を選ぶまでの秒数
+    float detour_ = 0;       // 行き先からそらす角度
+    float turnRate_ = 0.6f;
+    float pace_ = 1;  // 拍動の速さ
+    bool resting_ = false;
     float pulse_;
     std::vector<Strand> tentacles_;
     std::vector<Strand> arms_;

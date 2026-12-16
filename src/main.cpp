@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <windowsx.h>
 
+#include "overlay.h"
 #include "tray_icon.h"
 
 namespace {
@@ -61,6 +62,12 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
     HWND hwnd = CreateWindowExW(0, kWindowClass, L"Kurage", WS_POPUP, 0, 0, 0, 0,
                                 nullptr, nullptr, instance, nullptr);
     if (!hwnd) return 1;
+
+    Overlay overlay;
+    if (!overlay.create(instance)) {
+        MessageBoxW(nullptr, L"画面の準備に失敗しました。", L"Kurage", MB_ICONERROR);
+        return 1;
+    }
 
     TrayIcon tray(hwnd, kTrayMessage);
     g_tray = &tray;

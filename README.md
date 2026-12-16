@@ -7,6 +7,9 @@
 [Kurage.exe](https://github.com/fx31x2/kurage/releases/latest) (Windows 10 / 11, 64bit)
 
 開くと泳ぎだす。
+暗めの背景にしよう。
+白の儚いくらげなので、明るい背景じゃ見えない。
+
 警告が出たら「詳細情報」→「実行」で実行できると思う。知らんけど
 
 ## 設定

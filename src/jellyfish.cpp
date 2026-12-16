@@ -200,11 +200,16 @@ void Jellyfish::drawBell(LineRenderer& lines, double time) const {
     const float width = bellWidth();
     const float height = bellHeight();
 
-    // 大きさの違う傘の輪郭を重ねて、厚みを出す。
-    for (int layer = 0; layer < 9; ++layer) {
+    // 大きさの違う傘の輪郭を重ねて、厚みを出す。一番外を濃くし、内側ほど薄くする。
+    constexpr int kLayers = 9;
+    for (int layer = 0; layer < kLayers; ++layer) {
         const float shrink = 1 - layer * 0.085f;
-        const float alpha = (layer == 0 ? 0.2f : 0.075f + 0.03f * wave(time, 0.7, layer * 1.7f)) *
-                            (1 - layer * 0.04f);
+        const float inward = static_cast<float>(layer - 1) / (kLayers - 2);
+        const float alpha = layer == 0 ? 0.46f
+                                       : (0.16f - 0.115f * inward) *
+                                             (1 + 0.4f * wave(time, 0.7, layer * 1.7f));
+        // 左右の端に近づくほど薄くする。輪郭だけは端まで残す。
+        const float edge = layer == 0 ? 0.45f : 0.1f;
         const float lineWidth = (layer == 0 ? 0.55f : 0.35f) * size_;
         Vec2 previous;
         for (int i = 0; i <= 36; ++i) {
@@ -215,7 +220,7 @@ void Jellyfish::drawBell(LineRenderer& lines, double time) const {
                                        -std::pow(rise, 0.8f) * height * shrink +
                                            (1 - shrink) * 6 * size_ + jitter);
             if (i > 0) {
-                addLine(lines, previous, point, alpha * (0.1f + 0.9f * rise * rise),
+                addLine(lines, previous, point, alpha * (edge + (1 - edge) * rise * rise),
                         lineWidth * (0.5f + 0.6f * rise));
             }
             previous = point;

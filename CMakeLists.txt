@@ -14,6 +14,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 add_executable(Kurage WIN32
     src/afterimage.cpp
+    src/app.cpp
     src/app.manifest
     src/click_target.cpp
     src/jellyfish.cpp

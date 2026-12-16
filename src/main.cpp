@@ -2,7 +2,11 @@
 #include <windowsx.h>
 
 #include <chrono>
+#include <vector>
 
+#include "click_target.h"
+#include "commands.h"
+#include "jellyfish_menu.h"
 #include "overlay.h"
 #include "tray_icon.h"
 #include "world.h"
@@ -11,7 +15,7 @@ namespace {
 
 constexpr wchar_t kWindowClass[] = L"KurageMain";
 constexpr UINT kTrayMessage = WM_APP + 1;
-constexpr UINT kCommandQuit = 1;
+constexpr UINT kJellyfishMessage = WM_APP + 2;
 constexpr UINT_PTR kFrameTimer = 1;
 constexpr UINT kFrameMilliseconds = 30;
 
@@ -19,9 +23,31 @@ using Clock = std::chrono::steady_clock;
 
 Overlay* g_overlay = nullptr;
 World* g_world = nullptr;
+ClickTarget* g_clickTarget = nullptr;
+JellyfishMenu* g_menu = nullptr;
 TrayIcon* g_tray = nullptr;
 Clock::time_point g_lastFrame;
 UINT g_taskbarCreated = 0;
+
+Vec2 toPixels(Vec2 point) {
+    const float scale = g_overlay->scale();
+    return {point.x * scale, point.y * scale};
+}
+
+void placeClickTarget() {
+    const Jellyfish& jellyfish = g_world->jellyfish().front();
+    std::vector<Vec2> outline = jellyfish.bellOutline();
+    for (Vec2& point : outline) point = toPixels(point);
+    g_clickTarget->place(toPixels(jellyfish.position()), outline);
+}
+
+void toggleJellyfishMenu() {
+    if (g_menu->isOpen()) {
+        g_menu->close();
+    } else {
+        g_menu->open(g_clickTarget->rect());
+    }
+}
 
 void drawFrame() {
     const Clock::time_point now = Clock::now();
@@ -32,6 +58,9 @@ void drawFrame() {
     g_overlay->beginFrame();
     g_world->draw(g_overlay->lines());
     if (!g_overlay->endFrame()) g_overlay->recover();
+
+    placeClickTarget();
+    g_menu->closeIfAbandoned();
 }
 
 void showTrayMenu(HWND hwnd, int x, int y) {
@@ -59,6 +88,9 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         if (LOWORD(lParam) == WM_CONTEXTMENU) {
             showTrayMenu(hwnd, GET_X_LPARAM(wParam), GET_Y_LPARAM(wParam));
         }
+        return 0;
+    case kJellyfishMessage:
+        toggleJellyfishMenu();
         return 0;
     case WM_COMMAND:
         if (LOWORD(wParam) == kCommandQuit) DestroyWindow(hwnd);
@@ -89,7 +121,10 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
     if (!hwnd) return 1;
 
     Overlay overlay;
-    if (!overlay.create(instance)) {
+    ClickTarget clickTarget;
+    JellyfishMenu menu;
+    if (!overlay.create(instance) || !clickTarget.create(instance, hwnd, kJellyfishMessage) ||
+        !menu.create(instance, hwnd)) {
         MessageBoxW(nullptr, L"画面の準備に失敗しました。", L"Kurage", MB_ICONERROR);
         return 1;
     }
@@ -102,6 +137,8 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
     World world(overlay.size());
     g_overlay = &overlay;
     g_world = &world;
+    g_clickTarget = &clickTarget;
+    g_menu = &menu;
     g_lastFrame = Clock::now();
     if (!SetTimer(hwnd, kFrameTimer, kFrameMilliseconds, nullptr)) return 1;
 

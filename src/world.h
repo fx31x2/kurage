@@ -18,6 +18,8 @@ public:
     void advance(double elapsed);
     void draw(LineRenderer& lines) const;
 
+    const std::vector<Jellyfish>& jellyfish() const { return jellyfish_; }
+
 private:
     Vec2 bounds_;
     double time_ = 0;

@@ -16,6 +16,10 @@ public:
     void update(double time, float dt, Vec2 bounds, std::mt19937& random);
     void draw(LineRenderer& lines, double time) const;
 
+    Vec2 position() const { return position_; }
+    // 傘の輪郭。position からの相対位置で返す。
+    std::vector<Vec2> bellOutline() const;
+
 private:
     // 根元が傘につながった、触手や口腕1本分の節の連なり。
     struct Strand {

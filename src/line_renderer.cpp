@@ -52,6 +52,8 @@ ComPtr<ID3DBlob> compile(const char* entry, const char* target) {
 
 bool LineRenderer::create(ID3D11Device* device) {
     device_ = device;
+    vertexBuffer_.Reset();
+    capacity_ = 0;
     const ComPtr<ID3DBlob> vs = compile("vsMain", "vs_4_0");
     const ComPtr<ID3DBlob> ps = compile("psMain", "ps_4_0");
     if (!vs || !ps) return false;

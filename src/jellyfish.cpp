@@ -72,31 +72,53 @@ Jellyfish::Strand Jellyfish::makeStrand(float anchor, int count, float strength,
 }
 
 void Jellyfish::update(double time, float dt, Vec2 bounds, std::mt19937& random) {
-    pulse_ = std::fmod(pulse_ + dt * 1.5f, kTau);
     steer(dt, bounds, random);
+    pulse_ = std::fmod(pulse_ + dt * 1.5f * pace_, kTau);
     swim(dt);
     trail(tentacles_, {0.36f, -6, 6, 0.7f, 0.45f}, time);
     trail(arms_, {0.16f, -8, 6, 0.4f, 0.35f}, time);
 }
 
-// 気まぐれに向きを変え、端に近づいたら内側を向く。
+// 画面のどこかを次の行き先にする。急いだり、ゆっくり漂ったり、泳ぎ方も毎回変える。
+void Jellyfish::chooseDestination(Vec2 bounds, std::mt19937& random) {
+    // 均等に選ぶと通り道の真ん中に集まるので、端のほうを選びやすくする。
+    const auto spread = [&random](float length) {
+        const float margin = std::min(90.0f, length / 2);
+        return margin + (0.5f - 0.5f * std::cos(random01(random) * kPi)) * (length - margin * 2);
+    };
+    destination_ = {spread(bounds.x), spread(bounds.y)};
+    detour_ = (random01(random) - 0.5f) * 1.6f;
+    turnRate_ = 0.35f + random01(random) * 0.5f;
+
+    // ときどき泳ぐのをやめて、上を向いたまま沈む。底の近くでは休まない。
+    resting_ = !resting_ && position_.y < bounds.y * 0.75f && random01(random) < 0.2f;
+    pace_ = resting_ ? 0.3f : 0.9f + random01(random) * 1.0f;
+    journeyTime_ = resting_ ? 4 + random01(random) * 5 : 25 + random01(random) * 35;
+}
+
+// 行き先へ、少し回り道をしながら向かう。
 void Jellyfish::steer(float dt, Vec2 bounds, std::mt19937& random) {
-    wanderTime_ -= dt;
-    if (wanderTime_ < 0) {
-        wanderAngle_ = (random01(random) - 0.5f) * 2.2f;
-        wanderTime_ = 3 + random01(random) * 4;
+    journeyTime_ -= dt;
+    const float dx = destination_.x - position_.x;
+    const float dy = destination_.y - position_.y;
+    const bool arrived = !resting_ && std::hypot(dx, dy) < 100;
+    const bool outside = destination_.x > bounds.x || destination_.y > bounds.y;
+    if (journeyTime_ < 0 || arrived || outside) {
+        chooseDestination(bounds, random);
+        return;
     }
 
-    constexpr float kMargin = 160;
-    Vec2 inward;
-    if (position_.x < kMargin) inward.x = 1;
-    if (position_.x > bounds.x - kMargin) inward.x = -1;
-    if (position_.y < kMargin) inward.y = 1;
-    if (position_.y > bounds.y - kMargin * 0.6f) inward.y = -1;
-
-    const bool nearEdge = inward.x != 0 || inward.y != 0;
-    const float target = nearEdge ? std::atan2(inward.x, -inward.y) : wanderAngle_;
-    angle_ += std::remainder(target - angle_, kTau) * dt * 0.6f;
+    // 端に近づいたら、休んだり回り道したりせずに内側へ戻る。
+    constexpr float kEdge = 110;
+    const bool nearEdge = position_.x < kEdge || position_.x > bounds.x - kEdge ||
+                          position_.y < kEdge || position_.y > bounds.y - kEdge;
+    float target = detour_ * 0.3f;
+    if (nearEdge || !resting_) {
+        // 泳ぐ間も少しずつ沈むので、そのぶん上を狙う。
+        const Vec2 heading = direction(position_, destination_);
+        target = std::atan2(heading.x, 0.4f - heading.y) + (nearEdge ? 0 : detour_);
+    }
+    angle_ += std::remainder(target - angle_, kTau) * dt * (nearEdge ? 1.0f : turnRate_);
 }
 
 // 傘が縮んだときだけ前に進み、あとは惰性で漂いながら少しずつ沈む。

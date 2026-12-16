@@ -1,0 +1,31 @@
+# Kurage
+
+デスクトップをクラゲが泳ぐだけのアプリ。かわいい、以上。
+
+## ダウンロード
+
+[Kurage.exe](https://github.com/fx31x2/kurage/releases/latest) (Windows 10 / 11, 64bit)
+
+開くと泳ぎだす。
+警告が出たら「詳細情報」→「実行」で実行できると思う。知らんけど
+
+## 設定
+
+クラゲを押すと横に設定ボタンが出る。
+
+- クラゲの数
+- PC起動時に開くかどうか
+
+終了はタスクトレイからかわいいクラゲちゃんを海に還してあげてください。
+
+## ビルド
+
+Visual Studio 2022(C++ によるデスクトップ開発)が必要。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+## ライセンス
+
+[MIT](LICENSE)

@@ -4,6 +4,8 @@
 
 #include <string>
 
+#include "autostart.h"
+
 namespace {
 
 constexpr wchar_t kWindowClass[] = L"KurageSettings";
@@ -11,7 +13,7 @@ constexpr DWORD kStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
 constexpr DWORD kExStyle = WS_EX_TOPMOST;
 
 constexpr int kWidth = 320;
-constexpr int kHeight = 104;
+constexpr int kHeight = 140;
 constexpr int kMargin = 20;
 
 }  // namespace
@@ -41,7 +43,7 @@ bool SettingsWindow::create(HINSTANCE instance, HWND owner, UINT message) {
                             nullptr, instance, this);
     if (!hwnd_) return false;
     createControls(instance);
-    return countLabel_ && countValue_ && countSlider_;
+    return countLabel_ && countValue_ && countSlider_ && autostartCheck_;
 }
 
 void SettingsWindow::createControls(HINSTANCE instance) {
@@ -56,12 +58,14 @@ void SettingsWindow::createControls(HINSTANCE instance) {
     SendMessageW(countSlider_, TBM_SETRANGE, FALSE,
                  MAKELPARAM(Settings::kMinJellyfish, Settings::kMaxJellyfish));
     SendMessageW(countSlider_, TBM_SETPAGESIZE, 0, 5);
+    autostartCheck_ = add(WC_BUTTONW, L"PC起動時に開く", WS_TABSTOP | BS_AUTOCHECKBOX);
 }
 
 void SettingsWindow::open(const Settings& settings) {
     settings_ = settings;
     SendMessageW(countSlider_, TBM_SETPOS, TRUE, settings_.jellyfishCount);
     showCount();
+    showAutostart();
 
     // 開いているときは動かさず、前に出すだけにする。
     if (!IsWindowVisible(hwnd_)) {
@@ -93,7 +97,7 @@ void SettingsWindow::layout() {
     metrics.cbSize = sizeof(metrics);
     SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(metrics), &metrics, 0, dpi_);
     const HFONT font = CreateFontIndirectW(&metrics.lfMessageFont);
-    for (const HWND control : {countLabel_, countValue_, countSlider_}) {
+    for (const HWND control : {countLabel_, countValue_, countSlider_, autostartCheck_}) {
         SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
     }
     if (font_) DeleteObject(font_);
@@ -107,11 +111,17 @@ void SettingsWindow::layout() {
     place(countValue_, kWidth - kMargin - 80, 20, 80, 20);
     // スライダーの溝は内側に描かれるので、その分だけ広げて端を揃える。
     place(countSlider_, kMargin - 8, 48, kWidth - (kMargin - 8) * 2, 32);
+    place(autostartCheck_, kMargin, 96, kWidth - kMargin * 2, 24);
 }
 
 void SettingsWindow::showCount() {
     const std::wstring text = std::to_wstring(settings_.jellyfishCount) + L"匹";
     SetWindowTextW(countValue_, text.c_str());
+}
+
+void SettingsWindow::showAutostart() {
+    SendMessageW(autostartCheck_, BM_SETCHECK, autostart::isEnabled() ? BST_CHECKED : BST_UNCHECKED,
+                 0);
 }
 
 LRESULT SettingsWindow::handle(UINT message, WPARAM wParam, LPARAM lParam) {
@@ -137,6 +147,11 @@ LRESULT SettingsWindow::handle(UINT message, WPARAM wParam, LPARAM lParam) {
     }
     case WM_COMMAND:
         if (LOWORD(wParam) == IDCANCEL) ShowWindow(hwnd_, SW_HIDE);
+        if (reinterpret_cast<HWND>(lParam) == autostartCheck_ && HIWORD(wParam) == BN_CLICKED) {
+            autostart::setEnabled(SendMessageW(autostartCheck_, BM_GETCHECK, 0, 0) == BST_CHECKED);
+            // 登録できなかったときは、チェックも元に戻す。
+            showAutostart();
+        }
         return 0;
     case WM_CLOSE:
         ShowWindow(hwnd_, SW_HIDE);

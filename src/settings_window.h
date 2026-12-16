@@ -26,6 +26,7 @@ private:
     void createControls(HINSTANCE instance);
     void layout();
     void showCount();
+    void showAutostart();
     SIZE windowSize() const;
     int pixels(int value) const { return MulDiv(value, dpi_, USER_DEFAULT_SCREEN_DPI); }
 
@@ -34,6 +35,7 @@ private:
     HWND countLabel_ = nullptr;
     HWND countValue_ = nullptr;
     HWND countSlider_ = nullptr;
+    HWND autostartCheck_ = nullptr;
     UINT message_ = 0;
     UINT dpi_ = USER_DEFAULT_SCREEN_DPI;
     HFONT font_ = nullptr;

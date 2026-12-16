@@ -5,6 +5,7 @@
 #include <cmath>
 #include <vector>
 
+#include "autostart.h"
 #include "commands.h"
 
 namespace {
@@ -74,6 +75,7 @@ bool App::create(HINSTANCE instance) {
     // タスクバーの準備前なら失敗するが、TaskbarCreated が届いたときに置き直す。
     tray_->add();
 
+    autostart::refresh();
     settings_ = Settings::load();
     world_.emplace(overlay_.size(), settings_.jellyfishCount);
     lastFrame_ = Clock::now();

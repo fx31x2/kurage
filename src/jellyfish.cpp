@@ -14,6 +14,8 @@ constexpr float kTau = kPi * 2;
 constexpr int kTentacleCount = 14;
 constexpr int kArmCount = 4;
 constexpr int kArmNodes = 14;
+constexpr float kBellWidth = 44;
+constexpr float kBellHeight = 38;
 
 float random01(std::mt19937& random) {
     return std::uniform_real_distribution<float>(0, 1)(random);
@@ -257,6 +259,21 @@ void Jellyfish::drawBell(LineRenderer& lines, double time) const {
     }
 }
 
+std::vector<Vec2> Jellyfish::bellOutline() const {
+    // 拍動のたびに変わらないよう、開ききった大きさで返す。
+    constexpr int kSteps = 16;
+    const float c = std::cos(angle_);
+    const float s = std::sin(angle_);
+    std::vector<Vec2> outline;
+    for (int i = 0; i <= kSteps; ++i) {
+        const float angle = static_cast<float>(i) / kSteps * kPi;
+        const float x = -std::cos(angle) * kBellWidth * size_;
+        const float y = -std::sin(angle) * kBellHeight * size_;
+        outline.push_back({x * c - y * s, x * s + y * c});
+    }
+    return outline;
+}
+
 // 傘の縮み具合。0 で開ききり、1 で縮みきる。
 float Jellyfish::contraction() const {
     const float progress = pulse_ / kTau;
@@ -264,11 +281,11 @@ float Jellyfish::contraction() const {
 }
 
 float Jellyfish::bellWidth() const {
-    return 44 * size_ * (1 - 0.24f * contraction());
+    return kBellWidth * size_ * (1 - 0.24f * contraction());
 }
 
 float Jellyfish::bellHeight() const {
-    return 38 * size_ * (1 + 0.12f * contraction());
+    return kBellHeight * size_ * (1 + 0.12f * contraction());
 }
 
 // 傘を基準にした座標を、画面上の座標に変換する。

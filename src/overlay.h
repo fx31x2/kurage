@@ -29,6 +29,7 @@ public:
     LineRenderer& lines() { return lines_; }
     // 拡大率をかける前の大きさ。
     Vec2 size() const { return {width_ / scale_, height_ / scale_}; }
+    float scale() const { return scale_; }
 
 private:
     static LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);

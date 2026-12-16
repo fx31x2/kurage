@@ -10,11 +10,23 @@ constexpr double kMaxElapsed = 0.1;
 
 }  // namespace
 
-World::World(Vec2 bounds) : bounds_(bounds) {
-    std::uniform_real_distribution<float> random(0, 1);
-    const Vec2 start{bounds_.x * (0.3f + random(random_) * 0.4f),
-                     bounds_.y * (0.4f + random(random_) * 0.3f)};
-    jellyfish_.emplace_back(start, 1.1f, random_);
+World::World(Vec2 bounds, int count) : bounds_(bounds) {
+    setCount(count);
+}
+
+void World::setCount(int count) {
+    while (static_cast<int>(jellyfish_.size()) > count) jellyfish_.pop_back();
+    while (static_cast<int>(jellyfish_.size()) < count) addJellyfish();
+}
+
+void World::addJellyfish() {
+    const auto random = [this](float from, float to) {
+        return std::uniform_real_distribution<float>(from, to)(random_);
+    };
+    const Vec2 start{bounds_.x * random(0.15f, 0.85f), bounds_.y * random(0.3f, 0.75f)};
+    // 1匹目は決まった大きさにし、仲間には大小をつける。
+    const float size = jellyfish_.empty() ? 1.1f : random(0.65f, 1.25f);
+    jellyfish_.emplace_back(start, size, random_);
 }
 
 // 触手の揺れは1回の更新ごとに決まるので、間隔を一定にして進める。

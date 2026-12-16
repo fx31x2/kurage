@@ -74,6 +74,12 @@ void ClickTarget::place(Vec2 center, const std::vector<Vec2>& outline) {
     }
 }
 
+void ClickTarget::hide() {
+    if (IsRectEmpty(&rect_)) return;
+    ShowWindow(hwnd_, SW_HIDE);
+    rect_ = {};
+}
+
 LRESULT CALLBACK ClickTarget::windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCCREATE) {
         const auto* params = reinterpret_cast<const CREATESTRUCTW*>(lParam);

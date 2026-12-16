@@ -11,9 +11,10 @@ class LineRenderer;
 // クラゲたちが泳ぐ場所。
 class World {
 public:
-    explicit World(Vec2 bounds);
+    World(Vec2 bounds, int count);
 
     void resize(Vec2 bounds) { bounds_ = bounds; }
+    void setCount(int count);
     // 前回から経った秒数だけ進める。
     void advance(double elapsed);
     void draw(LineRenderer& lines) const;
@@ -21,6 +22,8 @@ public:
     const std::vector<Jellyfish>& jellyfish() const { return jellyfish_; }
 
 private:
+    void addJellyfish();
+
     Vec2 bounds_;
     double time_ = 0;
     double pending_ = 0;

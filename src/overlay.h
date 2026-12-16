@@ -7,6 +7,8 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
+#include "line_renderer.h"
+
 // メインディスプレイ全体に重なる透明なウィンドウ。クリックは後ろに通す。
 class Overlay {
 public:
@@ -17,17 +19,23 @@ public:
 
     bool create(HINSTANCE instance);
 
+    // beginFrame から endFrame までに lines() へ追加した線が画面に出る。
+    void beginFrame();
+    bool endFrame();
+    LineRenderer& lines() { return lines_; }
+
 private:
     static LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
     bool createDevice();
     bool createSwapChain();
     bool fitToPrimaryDisplay();
-    bool present();
 
     HWND hwnd_ = nullptr;
     UINT width_ = 0;
     UINT height_ = 0;
+    float scale_ = 1;
+    LineRenderer lines_;
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;
     Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain_;

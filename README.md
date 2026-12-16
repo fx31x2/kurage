@@ -2,6 +2,8 @@
 
 デスクトップをクラゲが泳ぐだけのアプリ。かわいい、以上。
 
+![デスクトップを泳ぐクラゲ](docs/demo.gif)
+
 ## ダウンロード
 
 [Kurage.exe](https://github.com/fx31x2/kurage/releases/latest) (Windows 10 / 11, 64bit)

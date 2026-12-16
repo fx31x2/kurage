@@ -18,6 +18,7 @@ add_executable(Kurage WIN32
     src/line_renderer.cpp
     src/main.cpp
     src/overlay.cpp
+    src/shader.cpp
     src/tray_icon.cpp
     src/world.cpp
 )

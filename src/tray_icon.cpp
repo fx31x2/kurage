@@ -1,6 +1,9 @@
 #include "tray_icon.h"
 
+#include <commctrl.h>
 #include <shellapi.h>
+
+#include "resource.h"
 
 namespace {
 
@@ -27,9 +30,12 @@ bool TrayIcon::add() {
     NOTIFYICONDATAW data = makeData(owner_);
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.uCallbackMessage = callbackMessage_;
-    data.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    LoadIconMetric(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_KURAGE), LIM_SMALL, &data.hIcon);
     lstrcpynW(data.szTip, L"Kurage", ARRAYSIZE(data.szTip));
-    if (!Shell_NotifyIconW(NIM_ADD, &data)) return false;
+    const bool added = Shell_NotifyIconW(NIM_ADD, &data);
+    // 渡したアイコンは複製されるので、もう要らない。
+    if (data.hIcon) DestroyIcon(data.hIcon);
+    if (!added) return false;
 
     data.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &data);

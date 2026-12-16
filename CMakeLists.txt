@@ -22,6 +22,8 @@ add_executable(Kurage WIN32
     src/line_renderer.cpp
     src/main.cpp
     src/overlay.cpp
+    src/settings.cpp
+    src/settings_window.cpp
     src/shader.cpp
     src/tray_icon.cpp
     src/world.cpp
@@ -29,4 +31,4 @@ add_executable(Kurage WIN32
 
 target_compile_definitions(Kurage PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(Kurage PRIVATE /W4 /permissive- /utf-8)
-target_link_libraries(Kurage PRIVATE d3d11 dxgi dcomp d3dcompiler dwmapi)
+target_link_libraries(Kurage PRIVATE d3d11 dxgi dcomp d3dcompiler dwmapi comctl32)

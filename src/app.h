@@ -8,6 +8,8 @@
 #include "click_target.h"
 #include "jellyfish_menu.h"
 #include "overlay.h"
+#include "settings.h"
+#include "settings_window.h"
 #include "tray_icon.h"
 #include "world.h"
 
@@ -30,16 +32,19 @@ private:
     void drawFrame();
     void placeClickTarget();
     void toggleJellyfishMenu();
+    void applySettings();
     void showTrayMenu(int x, int y);
 
     HWND hwnd_ = nullptr;
     UINT taskbarCreated_ = 0;
     Clock::time_point lastFrame_;
+    Settings settings_;
     Overlay overlay_;
     ClickTarget clickTarget_;
     size_t targetIndex_ = 0;
     JellyfishMenu menu_;
     size_t menuIndex_ = 0;
+    SettingsWindow settingsWindow_;
     std::optional<World> world_;
     std::optional<TrayIcon> tray_;
 };

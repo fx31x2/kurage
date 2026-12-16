@@ -12,6 +12,7 @@ namespace {
 constexpr wchar_t kWindowClass[] = L"KurageMain";
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kJellyfishMessage = WM_APP + 2;
+constexpr UINT kSettingsMessage = WM_APP + 3;
 constexpr UINT_PTR kFrameTimer = 1;
 constexpr UINT kFrameMilliseconds = 30;
 // カーソルがこの距離まで近づいたクラゲを、押せるようにする。
@@ -27,6 +28,7 @@ int App::run(HINSTANCE instance) {
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (settingsWindow_.handleKey(msg)) continue;
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
@@ -47,7 +49,8 @@ bool App::create(HINSTANCE instance) {
                             instance, this);
     if (!hwnd_ || !overlay_.create(instance) ||
         !clickTarget_.create(instance, hwnd_, kJellyfishMessage) ||
-        !menu_.create(instance, hwnd_)) {
+        !menu_.create(instance, hwnd_) ||
+        !settingsWindow_.create(instance, hwnd_, kSettingsMessage)) {
         return false;
     }
 
@@ -55,7 +58,8 @@ bool App::create(HINSTANCE instance) {
     // タスクバーの準備前なら失敗するが、TaskbarCreated が届いたときに置き直す。
     tray_->add();
 
-    world_.emplace(overlay_.size(), 1);
+    settings_ = Settings::load();
+    world_.emplace(overlay_.size(), settings_.jellyfishCount);
     lastFrame_ = Clock::now();
     return SetTimer(hwnd_, kFrameTimer, kFrameMilliseconds, nullptr) != 0;
 }
@@ -113,6 +117,12 @@ void App::toggleJellyfishMenu() {
     menu_.open(clickTarget_.rect());
 }
 
+void App::applySettings() {
+    settings_ = settingsWindow_.settings();
+    world_->setCount(settings_.jellyfishCount);
+    settings_.save();
+}
+
 void App::showTrayMenu(int x, int y) {
     HMENU menu = CreatePopupMenu();
     if (!menu) return;
@@ -142,8 +152,12 @@ LRESULT App::handle(UINT message, WPARAM wParam, LPARAM lParam) {
     case kJellyfishMessage:
         toggleJellyfishMenu();
         return 0;
+    case kSettingsMessage:
+        applySettings();
+        return 0;
     case WM_COMMAND:
         if (LOWORD(wParam) == kCommandQuit) DestroyWindow(hwnd_);
+        if (LOWORD(wParam) == kCommandSettings) settingsWindow_.open(settings_);
         return 0;
     case WM_DESTROY:
         KillTimer(hwnd_, kFrameTimer);

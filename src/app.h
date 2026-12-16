@@ -27,11 +27,14 @@ private:
 
     static LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
+    // すでに起動していたら、そちらの設定画面を開いて true を返す。
+    bool activateRunningInstance();
     bool create(HINSTANCE instance);
     LRESULT handle(UINT message, WPARAM wParam, LPARAM lParam);
     void drawFrame();
     void placeClickTarget();
     void toggleJellyfishMenu();
+    void loadSettings();
     void applySettings();
     void showTrayMenu(int x, int y);
 

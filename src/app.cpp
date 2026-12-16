@@ -5,11 +5,13 @@
 #include <cmath>
 #include <vector>
 
+#include "autostart.h"
 #include "commands.h"
 
 namespace {
 
 constexpr wchar_t kWindowClass[] = L"KurageMain";
+constexpr wchar_t kMutexName[] = L"Local\\KurageRunning";
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kJellyfishMessage = WM_APP + 2;
 constexpr UINT kSettingsMessage = WM_APP + 3;
@@ -21,6 +23,7 @@ constexpr float kReach = 150;
 }  // namespace
 
 int App::run(HINSTANCE instance) {
+    if (activateRunningInstance()) return 0;
     if (!create(instance)) {
         MessageBoxW(nullptr, L"画面の準備に失敗しました。", L"Kurage", MB_ICONERROR);
         return 1;
@@ -33,6 +36,20 @@ int App::run(HINSTANCE instance) {
         DispatchMessageW(&msg);
     }
     return static_cast<int>(msg.wParam);
+}
+
+bool App::activateRunningInstance() {
+    // 終了するまで持ち続けるので、閉じるのは Windows に任せる。
+    CreateMutexW(nullptr, FALSE, kMutexName);
+    if (GetLastError() != ERROR_ALREADY_EXISTS) return false;
+
+    if (const HWND running = FindWindowW(kWindowClass, nullptr)) {
+        DWORD process = 0;
+        GetWindowThreadProcessId(running, &process);
+        AllowSetForegroundWindow(process);
+        PostMessageW(running, WM_COMMAND, kCommandSettings, 0);
+    }
+    return true;
 }
 
 bool App::create(HINSTANCE instance) {
@@ -58,7 +75,7 @@ bool App::create(HINSTANCE instance) {
     // タスクバーの準備前なら失敗するが、TaskbarCreated が届いたときに置き直す。
     tray_->add();
 
-    settings_ = Settings::load();
+    loadSettings();
     world_.emplace(overlay_.size(), settings_.jellyfishCount);
     lastFrame_ = Clock::now();
     return SetTimer(hwnd_, kFrameTimer, kFrameMilliseconds, nullptr) != 0;
@@ -115,6 +132,17 @@ void App::toggleJellyfishMenu() {
     }
     menuIndex_ = targetIndex_;
     menu_.open(clickTarget_.rect());
+}
+
+void App::loadSettings() {
+    const bool firstRun = Settings::isFirstRun();
+    settings_ = Settings::load();
+    // 保存できないまま登録すると、オフにしても次の起動でオンに戻ってしまう。
+    if (firstRun && settings_.save()) {
+        autostart::setEnabled(true);
+    } else {
+        autostart::refresh();
+    }
 }
 
 void App::applySettings() {

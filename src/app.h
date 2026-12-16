@@ -37,7 +37,9 @@ private:
     Clock::time_point lastFrame_;
     Overlay overlay_;
     ClickTarget clickTarget_;
+    size_t targetIndex_ = 0;
     JellyfishMenu menu_;
+    size_t menuIndex_ = 0;
     std::optional<World> world_;
     std::optional<TrayIcon> tray_;
 };

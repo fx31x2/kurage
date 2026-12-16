@@ -2,6 +2,7 @@
 
 #include <windowsx.h>
 
+#include <cmath>
 #include <vector>
 
 #include "commands.h"
@@ -13,6 +14,8 @@ constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kJellyfishMessage = WM_APP + 2;
 constexpr UINT_PTR kFrameTimer = 1;
 constexpr UINT kFrameMilliseconds = 30;
+// カーソルがこの距離まで近づいたクラゲを、押せるようにする。
+constexpr float kReach = 150;
 
 }  // namespace
 
@@ -52,7 +55,7 @@ bool App::create(HINSTANCE instance) {
     // タスクバーの準備前なら失敗するが、TaskbarCreated が届いたときに置き直す。
     tray_->add();
 
-    world_.emplace(overlay_.size());
+    world_.emplace(overlay_.size(), 1);
     lastFrame_ = Clock::now();
     return SetTimer(hwnd_, kFrameTimer, kFrameMilliseconds, nullptr) != 0;
 }
@@ -71,22 +74,43 @@ void App::drawFrame() {
     menu_.closeIfAbandoned();
 }
 
+// ウィンドウを動かすのは重いので、カーソルの近くにいる1匹だけを押せるようにする。
 void App::placeClickTarget() {
     const float scale = overlay_.scale();
-    const auto toPixels = [scale](Vec2 p) { return Vec2{p.x * scale, p.y * scale}; };
+    POINT cursor{};
+    GetCursorPos(&cursor);
 
-    const Jellyfish& jellyfish = world_->jellyfish().front();
-    std::vector<Vec2> outline = jellyfish.bellOutline();
-    for (Vec2& point : outline) point = toPixels(point);
-    clickTarget_.place(toPixels(jellyfish.position()), outline);
+    const std::vector<Jellyfish>& jellyfish = world_->jellyfish();
+    float nearest = kReach;
+    const Jellyfish* target = nullptr;
+    for (size_t i = 0; i < jellyfish.size(); ++i) {
+        const Vec2 position = jellyfish[i].position();
+        const float distance =
+            std::hypot(position.x - cursor.x / scale, position.y - cursor.y / scale);
+        if (distance < nearest) {
+            nearest = distance;
+            target = &jellyfish[i];
+            targetIndex_ = i;
+        }
+    }
+    if (!target) {
+        clickTarget_.hide();
+        return;
+    }
+
+    std::vector<Vec2> outline = target->bellOutline();
+    for (Vec2& point : outline) point = {point.x * scale, point.y * scale};
+    const Vec2 position = target->position();
+    clickTarget_.place({position.x * scale, position.y * scale}, outline);
 }
 
 void App::toggleJellyfishMenu() {
-    if (menu_.isOpen()) {
+    if (menu_.isOpen() && menuIndex_ == targetIndex_) {
         menu_.close();
-    } else {
-        menu_.open(clickTarget_.rect());
+        return;
     }
+    menuIndex_ = targetIndex_;
+    menu_.open(clickTarget_.rect());
 }
 
 void App::showTrayMenu(int x, int y) {

@@ -18,6 +18,7 @@ public:
     bool create(HINSTANCE instance, HWND owner, UINT message);
     // outline は center からの相対位置。どちらも画面のピクセルで渡す。
     void place(Vec2 center, const std::vector<Vec2>& outline);
+    void hide();
     const RECT& rect() const { return rect_; }
 
 private:

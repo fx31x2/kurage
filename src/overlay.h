@@ -7,6 +7,7 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
+#include "afterimage.h"
 #include "line_renderer.h"
 #include "vec2.h"
 
@@ -43,6 +44,7 @@ private:
     UINT height_ = 0;
     float scale_ = 1;
     LineRenderer lines_;
+    Afterimage afterimage_;
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;
     Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain_;

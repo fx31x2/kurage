@@ -1,11 +1,11 @@
 #include "line_renderer.h"
 
-#include <d3dcompiler.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+
+#include "shader.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -37,25 +37,14 @@ struct View {
     float padding[2];
 };
 
-ComPtr<ID3DBlob> compile(const char* entry, const char* target) {
-    ComPtr<ID3DBlob> code;
-    ComPtr<ID3DBlob> errors;
-    if (FAILED(D3DCompile(kShader, sizeof(kShader) - 1, nullptr, nullptr, nullptr, entry, target,
-                          D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &errors))) {
-        if (errors) OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
-        return nullptr;
-    }
-    return code;
-}
-
 }  // namespace
 
 bool LineRenderer::create(ID3D11Device* device) {
     device_ = device;
     vertexBuffer_.Reset();
     capacity_ = 0;
-    const ComPtr<ID3DBlob> vs = compile("vsMain", "vs_4_0");
-    const ComPtr<ID3DBlob> ps = compile("psMain", "ps_4_0");
+    const ComPtr<ID3DBlob> vs = compileShader(kShader, "vsMain", "vs_4_0");
+    const ComPtr<ID3DBlob> ps = compileShader(kShader, "psMain", "ps_4_0");
     if (!vs || !ps) return false;
 
     constexpr D3D11_INPUT_ELEMENT_DESC layout[] = {

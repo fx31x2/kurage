@@ -13,11 +13,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 add_executable(Kurage WIN32
+    src/afterimage.cpp
     src/app.manifest
     src/jellyfish.cpp
     src/line_renderer.cpp
     src/main.cpp
     src/overlay.cpp
+    src/shader.cpp
     src/tray_icon.cpp
     src/world.cpp
 )

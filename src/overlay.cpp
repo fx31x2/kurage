@@ -58,7 +58,11 @@ bool Overlay::create(HINSTANCE instance) {
 }
 
 bool Overlay::createGraphics() {
-    if (createDevice() && createSwapChain() && lines_.create(device_.Get())) return true;
+    if (createDevice() && createSwapChain() && lines_.create(device_.Get()) &&
+        afterimage_.create(device_.Get()) &&
+        afterimage_.resize(device_.Get(), context_.Get(), width_, height_)) {
+        return true;
+    }
     releaseGraphics();
     return false;
 }
@@ -130,7 +134,10 @@ bool Overlay::fitToPrimaryDisplay() {
     // バッファへの参照が残っていると、大きさを変えられない。
     context_->OMSetRenderTargets(0, nullptr, nullptr);
     target_.Reset();
-    if (FAILED(swapChain_->ResizeBuffers(0, width_, height_, DXGI_FORMAT_UNKNOWN, 0))) return false;
+    if (FAILED(swapChain_->ResizeBuffers(0, width_, height_, DXGI_FORMAT_UNKNOWN, 0)) ||
+        !afterimage_.resize(device_.Get(), context_.Get(), width_, height_)) {
+        return false;
+    }
     beginFrame();
     return endFrame();
 }
@@ -148,11 +155,12 @@ bool Overlay::endFrame() {
             return false;
         }
     }
-    constexpr float kClear[4] = {0, 0, 0, 0};
-    context_->ClearRenderTargetView(target_.Get(), kClear);
-    context_->OMSetRenderTargets(1, target_.GetAddressOf(), nullptr);
-    return lines_.draw(context_.Get(), static_cast<float>(width_), static_cast<float>(height_)) &&
-           SUCCEEDED(swapChain_->Present(1, 0));
+    afterimage_.begin(context_.Get());
+    if (!lines_.draw(context_.Get(), static_cast<float>(width_), static_cast<float>(height_))) {
+        return false;
+    }
+    afterimage_.copyTo(context_.Get(), target_.Get());
+    return SUCCEEDED(swapChain_->Present(1, 0));
 }
 
 LRESULT CALLBACK Overlay::windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {

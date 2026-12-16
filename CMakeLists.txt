@@ -14,6 +14,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 add_executable(Kurage WIN32
     src/main.cpp
+    src/tray_icon.cpp
 )
 
 target_compile_definitions(Kurage PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)

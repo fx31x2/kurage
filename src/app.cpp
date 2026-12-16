@@ -75,7 +75,8 @@ bool App::create(HINSTANCE instance) {
     // タスクバーの準備前なら失敗するが、TaskbarCreated が届いたときに置き直す。
     tray_->add();
 
-    loadSettings();
+    autostart::refresh();
+    settings_ = Settings::load();
     world_.emplace(overlay_.size(), settings_.jellyfishCount);
     lastFrame_ = Clock::now();
     return SetTimer(hwnd_, kFrameTimer, kFrameMilliseconds, nullptr) != 0;
@@ -132,17 +133,6 @@ void App::toggleJellyfishMenu() {
     }
     menuIndex_ = targetIndex_;
     menu_.open(clickTarget_.rect());
-}
-
-void App::loadSettings() {
-    const bool firstRun = Settings::isFirstRun();
-    settings_ = Settings::load();
-    // 保存できないまま登録すると、オフにしても次の起動でオンに戻ってしまう。
-    if (firstRun && settings_.save()) {
-        autostart::setEnabled(true);
-    } else {
-        autostart::refresh();
-    }
 }
 
 void App::applySettings() {

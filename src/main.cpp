@@ -31,7 +31,7 @@ void drawFrame() {
 
     g_overlay->beginFrame();
     g_world->draw(g_overlay->lines());
-    g_overlay->endFrame();
+    if (!g_overlay->endFrame()) g_overlay->recover();
 }
 
 void showTrayMenu(HWND hwnd, int x, int y) {

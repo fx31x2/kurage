@@ -23,6 +23,8 @@ public:
     // beginFrame から endFrame までに lines() へ追加した線が画面に出る。
     void beginFrame();
     bool endFrame();
+    // GPU がリセットされて描けなくなったときに、最初から作り直す。
+    bool recover();
     LineRenderer& lines() { return lines_; }
     // 拡大率をかける前の大きさ。
     Vec2 size() const { return {width_ / scale_, height_ / scale_}; }
@@ -30,6 +32,8 @@ public:
 private:
     static LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
+    bool createGraphics();
+    void releaseGraphics();
     bool createDevice();
     bool createSwapChain();
     bool fitToPrimaryDisplay();

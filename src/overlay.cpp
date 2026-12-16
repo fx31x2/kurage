@@ -50,11 +50,32 @@ bool Overlay::create(HINSTANCE instance) {
 
     scale_ = displayScale(hwnd_);
 
-    if (!createDevice() || !createSwapChain() || !lines_.create(device_.Get())) return false;
+    if (!createGraphics()) return false;
     beginFrame();
     if (!endFrame()) return false;
     ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
     return true;
+}
+
+bool Overlay::createGraphics() {
+    if (createDevice() && createSwapChain() && lines_.create(device_.Get())) return true;
+    releaseGraphics();
+    return false;
+}
+
+void Overlay::releaseGraphics() {
+    visual_.Reset();
+    compositionTarget_.Reset();
+    composition_.Reset();
+    target_.Reset();
+    swapChain_.Reset();
+    context_.Reset();
+    device_.Reset();
+}
+
+bool Overlay::recover() {
+    releaseGraphics();
+    return createGraphics();
 }
 
 bool Overlay::createDevice() {
@@ -119,6 +140,7 @@ void Overlay::beginFrame() {
 }
 
 bool Overlay::endFrame() {
+    if (!swapChain_) return false;
     if (!target_) {
         ComPtr<ID3D11Texture2D> buffer;
         if (FAILED(swapChain_->GetBuffer(0, IID_PPV_ARGS(&buffer))) ||

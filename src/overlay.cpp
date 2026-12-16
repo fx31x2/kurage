@@ -19,6 +19,10 @@ ComPtr<IDXGIAdapter1> findLowPowerAdapter() {
     return adapter;
 }
 
+float displayScale(HWND hwnd) {
+    return static_cast<float>(GetDpiForWindow(hwnd)) / USER_DEFAULT_SCREEN_DPI;
+}
+
 }  // namespace
 
 Overlay::~Overlay() {
@@ -44,7 +48,11 @@ bool Overlay::create(HINSTANCE instance) {
     // 全画面アプリと誤認されると、通知が止まりタスクバーも隠れる。
     SetPropW(hwnd_, L"NonRudeHWND", reinterpret_cast<HANDLE>(TRUE));
 
-    if (!createDevice() || !createSwapChain() || !present()) return false;
+    scale_ = displayScale(hwnd_);
+
+    if (!createDevice() || !createSwapChain() || !lines_.create(device_.Get())) return false;
+    beginFrame();
+    if (!endFrame()) return false;
     ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
     return true;
 }
@@ -96,15 +104,21 @@ bool Overlay::fitToPrimaryDisplay() {
     width_ = GetSystemMetrics(SM_CXSCREEN);
     height_ = GetSystemMetrics(SM_CYSCREEN);
     SetWindowPos(hwnd_, HWND_TOPMOST, 0, 0, width_, height_, SWP_NOACTIVATE);
+    scale_ = displayScale(hwnd_);
 
     // バッファへの参照が残っていると、大きさを変えられない。
     context_->OMSetRenderTargets(0, nullptr, nullptr);
     target_.Reset();
-    return SUCCEEDED(swapChain_->ResizeBuffers(0, width_, height_, DXGI_FORMAT_UNKNOWN, 0)) &&
-           present();
+    if (FAILED(swapChain_->ResizeBuffers(0, width_, height_, DXGI_FORMAT_UNKNOWN, 0))) return false;
+    beginFrame();
+    return endFrame();
 }
 
-bool Overlay::present() {
+void Overlay::beginFrame() {
+    lines_.begin(scale_);
+}
+
+bool Overlay::endFrame() {
     if (!target_) {
         ComPtr<ID3D11Texture2D> buffer;
         if (FAILED(swapChain_->GetBuffer(0, IID_PPV_ARGS(&buffer))) ||
@@ -114,7 +128,9 @@ bool Overlay::present() {
     }
     constexpr float kClear[4] = {0, 0, 0, 0};
     context_->ClearRenderTargetView(target_.Get(), kClear);
-    return SUCCEEDED(swapChain_->Present(1, 0));
+    context_->OMSetRenderTargets(1, target_.GetAddressOf(), nullptr);
+    return lines_.draw(context_.Get(), static_cast<float>(width_), static_cast<float>(height_)) &&
+           SUCCEEDED(swapChain_->Present(1, 0));
 }
 
 LRESULT CALLBACK Overlay::windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -126,6 +142,7 @@ LRESULT CALLBACK Overlay::windowProc(HWND hwnd, UINT message, WPARAM wParam, LPA
 
     switch (message) {
     case WM_DISPLAYCHANGE:
+    case WM_DPICHANGED:
         if (self && self->swapChain_) self->fitToPrimaryDisplay();
         return 0;
     case WM_NCDESTROY:

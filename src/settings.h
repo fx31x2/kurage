@@ -7,8 +7,6 @@ struct Settings {
 
     int jellyfishCount = 1;
 
-    // まだ一度も保存していなければ true。
-    static bool isFirstRun();
     // 読めなければ初期値のまま返す。
     static Settings load();
     bool save() const;

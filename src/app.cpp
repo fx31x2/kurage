@@ -10,6 +10,7 @@
 namespace {
 
 constexpr wchar_t kWindowClass[] = L"KurageMain";
+constexpr wchar_t kMutexName[] = L"Local\\KurageRunning";
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kJellyfishMessage = WM_APP + 2;
 constexpr UINT kSettingsMessage = WM_APP + 3;
@@ -21,6 +22,7 @@ constexpr float kReach = 150;
 }  // namespace
 
 int App::run(HINSTANCE instance) {
+    if (activateRunningInstance()) return 0;
     if (!create(instance)) {
         MessageBoxW(nullptr, L"画面の準備に失敗しました。", L"Kurage", MB_ICONERROR);
         return 1;
@@ -33,6 +35,20 @@ int App::run(HINSTANCE instance) {
         DispatchMessageW(&msg);
     }
     return static_cast<int>(msg.wParam);
+}
+
+bool App::activateRunningInstance() {
+    // 終了するまで持ち続けるので、閉じるのは Windows に任せる。
+    CreateMutexW(nullptr, FALSE, kMutexName);
+    if (GetLastError() != ERROR_ALREADY_EXISTS) return false;
+
+    if (const HWND running = FindWindowW(kWindowClass, nullptr)) {
+        DWORD process = 0;
+        GetWindowThreadProcessId(running, &process);
+        AllowSetForegroundWindow(process);
+        PostMessageW(running, WM_COMMAND, kCommandSettings, 0);
+    }
+    return true;
 }
 
 bool App::create(HINSTANCE instance) {

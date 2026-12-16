@@ -13,7 +13,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 add_executable(Kurage WIN32
+    src/app.manifest
     src/main.cpp
+    src/overlay.cpp
     src/tray_icon.cpp
 )
 

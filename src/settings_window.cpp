@@ -5,6 +5,7 @@
 #include <string>
 
 #include "autostart.h"
+#include "resource.h"
 
 namespace {
 
@@ -34,6 +35,7 @@ bool SettingsWindow::create(HINSTANCE instance, HWND owner, UINT message) {
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = windowProc;
     wc.hInstance = instance;
+    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_KURAGE));
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
     wc.lpszClassName = kWindowClass;

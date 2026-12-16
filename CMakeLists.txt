@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Kurage VERSION 0.1.0 LANGUAGES CXX)
+project(Kurage VERSION 0.1.0 LANGUAGES CXX RC)
 
 if(NOT MSVC)
     message(FATAL_ERROR "Kurage currently supports only MSVC on Windows.")
@@ -16,6 +16,7 @@ add_executable(Kurage WIN32
     src/afterimage.cpp
     src/app.cpp
     src/app.manifest
+    src/app.rc
     src/autostart.cpp
     src/click_target.cpp
     src/jellyfish.cpp
@@ -28,6 +29,10 @@ add_executable(Kurage WIN32
     src/shader.cpp
     src/tray_icon.cpp
     src/world.cpp
+)
+
+set_source_files_properties(src/app.rc PROPERTIES
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app.ico"
 )
 
 target_compile_definitions(Kurage PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)

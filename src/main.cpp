@@ -1,17 +1,38 @@
 #include <windows.h>
 #include <windowsx.h>
 
+#include <chrono>
+
 #include "overlay.h"
 #include "tray_icon.h"
+#include "world.h"
 
 namespace {
 
 constexpr wchar_t kWindowClass[] = L"KurageMain";
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kCommandQuit = 1;
+constexpr UINT_PTR kFrameTimer = 1;
+constexpr UINT kFrameMilliseconds = 30;
 
+using Clock = std::chrono::steady_clock;
+
+Overlay* g_overlay = nullptr;
+World* g_world = nullptr;
 TrayIcon* g_tray = nullptr;
+Clock::time_point g_lastFrame;
 UINT g_taskbarCreated = 0;
+
+void drawFrame() {
+    const Clock::time_point now = Clock::now();
+    g_world->resize(g_overlay->size());
+    g_world->advance(std::chrono::duration<double>(now - g_lastFrame).count());
+    g_lastFrame = now;
+
+    g_overlay->beginFrame();
+    g_world->draw(g_overlay->lines());
+    g_overlay->endFrame();
+}
 
 void showTrayMenu(HWND hwnd, int x, int y) {
     HMENU menu = CreatePopupMenu();
@@ -31,6 +52,9 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
     }
 
     switch (message) {
+    case WM_TIMER:
+        if (wParam == kFrameTimer) drawFrame();
+        return 0;
     case kTrayMessage:
         if (LOWORD(lParam) == WM_CONTEXTMENU) {
             showTrayMenu(hwnd, GET_X_LPARAM(wParam), GET_Y_LPARAM(wParam));
@@ -40,6 +64,7 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         if (LOWORD(wParam) == kCommandQuit) DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        KillTimer(hwnd, kFrameTimer);
         if (g_tray) g_tray->remove();
         PostQuitMessage(0);
         return 0;
@@ -73,6 +98,12 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
     g_tray = &tray;
     // タスクバーの準備前なら失敗するが、TaskbarCreated が届いたときに置き直す。
     tray.add();
+
+    World world(overlay.size());
+    g_overlay = &overlay;
+    g_world = &world;
+    g_lastFrame = Clock::now();
+    if (!SetTimer(hwnd, kFrameTimer, kFrameMilliseconds, nullptr)) return 1;
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {

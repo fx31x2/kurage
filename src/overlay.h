@@ -8,6 +8,7 @@
 #include <wrl/client.h>
 
 #include "line_renderer.h"
+#include "vec2.h"
 
 // メインディスプレイ全体に重なる透明なウィンドウ。クリックは後ろに通す。
 class Overlay {
@@ -23,6 +24,8 @@ public:
     void beginFrame();
     bool endFrame();
     LineRenderer& lines() { return lines_; }
+    // 拡大率をかける前の大きさ。
+    Vec2 size() const { return {width_ / scale_, height_ / scale_}; }
 
 private:
     static LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);

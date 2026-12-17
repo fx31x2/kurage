@@ -178,15 +178,17 @@ void Jellyfish::drawTentacles(LineRenderer& lines) const {
             addLine(lines, a, b,
                     (0.05f + 0.42f * fade * fade) * strand.strength * (0.12f + 0.88f * emerge),
                     (0.3f + 0.75f * fade * emerge) * size_);
+        }
 
-            // ところどころに短いひげを生やす。
-            if (i % 4 == 2 && i > 6) {
-                const Vec2 heading = direction(a, b);
-                const float whisker = (1.5f + 2 * fade) * size_;
-                const Vec2 tip{b.x + (-heading.y + heading.x * 0.6f) * whisker,
-                               b.y + (heading.x + heading.y * 0.6f) * whisker};
-                addLine(lines, b, tip, (0.04f + 0.25f * fade) * strand.strength, 0.4f * size_);
-            }
+        // ところどころに短いひげを生やす。
+        for (size_t i = 10; i + 1 < count; i += 4) {
+            const float fade = 1 - static_cast<float>(i) / count;
+            const Vec2 b = strand.nodes[i + 1];
+            const Vec2 heading = direction(strand.nodes[i], b);
+            const float whisker = (1.5f + 2 * fade) * size_;
+            const Vec2 tip{b.x + (-heading.y + heading.x * 0.6f) * whisker,
+                           b.y + (heading.x + heading.y * 0.6f) * whisker};
+            addLine(lines, b, tip, (0.04f + 0.25f * fade) * strand.strength, 0.4f * size_);
         }
     }
 }

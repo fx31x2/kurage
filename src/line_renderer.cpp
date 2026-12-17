@@ -102,18 +102,42 @@ void LineRenderer::add(Vec2 a, Vec2 b, float alpha, float lineWidth) {
     const float halfWidth = std::max(pixels, 1.0f) / 2;
     const float opacity = alpha * std::min(pixels, 1.0f);
 
-    // 縁をぼかす分だけ四角形を広げ、継ぎ目が切れないよう両端も少し伸ばす。
+    // 縁をぼかす分だけ四角形を広げる。
     const float edge = halfWidth + 1;
-    const float cap = halfWidth / 2;
     const float nx = -uy * edge;
     const float ny = ux * edge;
-    const float ax = a.x * scale_ - ux * cap;
-    const float ay = a.y * scale_ - uy * cap;
-    const float bx = b.x * scale_ + ux * cap;
-    const float by = b.y * scale_ + uy * cap;
+    float ax = a.x * scale_;
+    float ay = a.y * scale_;
+    const float bx = b.x * scale_;
+    const float by = b.y * scale_;
 
-    const Vertex a0{ax + nx, ay + ny, edge, halfWidth, opacity};
-    const Vertex a1{ax - nx, ay - ny, -edge, halfWidth, opacity};
+    // 重なった継ぎ目は明るい点になるので、前の線と同じ斜めの切り口で合わせる。
+    float joinX = nx;
+    float joinY = ny;
+    if (!vertices_.empty() && a.x == lastEnd_.x && a.y == lastEnd_.y) {
+        const float turn = ux * lastDirection_.x + uy * lastDirection_.y;
+        if (turn > 0.5f) {
+            const float unitX = -(uy + lastDirection_.y) / (1 + turn);
+            const float unitY = (ux + lastDirection_.x) / (1 + turn);
+            joinX = unitX * edge;
+            joinY = unitY * edge;
+            Vertex* last = &vertices_.back() - 5;
+            const float lastEdge = last[2].across;
+            last[2].x = last[3].x = ax + unitX * lastEdge;
+            last[2].y = last[3].y = ay + unitY * lastEdge;
+            last[5].x = ax - unitX * lastEdge;
+            last[5].y = ay - unitY * lastEdge;
+        } else {
+            // 急に曲がるところは切れ目が空くので、少し重ねる。
+            ax -= ux * halfWidth / 2;
+            ay -= uy * halfWidth / 2;
+        }
+    }
+    lastEnd_ = b;
+    lastDirection_ = {ux, uy};
+
+    const Vertex a0{ax + joinX, ay + joinY, edge, halfWidth, opacity};
+    const Vertex a1{ax - joinX, ay - joinY, -edge, halfWidth, opacity};
     const Vertex b0{bx + nx, by + ny, edge, halfWidth, opacity};
     const Vertex b1{bx - nx, by - ny, -edge, halfWidth, opacity};
     vertices_.insert(vertices_.end(), {a0, a1, b0, b0, a1, b1});

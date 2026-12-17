@@ -13,6 +13,7 @@ public:
     bool create(ID3D11Device* device);
 
     void begin(float scale);
+    // 前に追加した線の終わりから始めると、なめらかにつながる。
     void add(Vec2 a, Vec2 b, float alpha, float lineWidth);
     // 設定済みの描画先に、begin の後に追加した線をすべて描く。
     bool draw(ID3D11DeviceContext* context, float width, float height);
@@ -28,6 +29,8 @@ private:
     bool upload(ID3D11DeviceContext* context);
 
     float scale_ = 1;
+    Vec2 lastEnd_{};
+    Vec2 lastDirection_{};
     std::vector<Vertex> vertices_;
     UINT capacity_ = 0;
     Microsoft::WRL::ComPtr<ID3D11Device> device_;

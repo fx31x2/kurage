@@ -178,15 +178,17 @@ void Jellyfish::drawTentacles(LineRenderer& lines) const {
             addLine(lines, a, b,
                     (0.05f + 0.42f * fade * fade) * strand.strength * (0.12f + 0.88f * emerge),
                     (0.3f + 0.75f * fade * emerge) * size_);
+        }
 
-            // ところどころに短いひげを生やす。
-            if (i % 4 == 2 && i > 6) {
-                const Vec2 heading = direction(a, b);
-                const float whisker = (1.5f + 2 * fade) * size_;
-                const Vec2 tip{b.x + (-heading.y + heading.x * 0.6f) * whisker,
-                               b.y + (heading.x + heading.y * 0.6f) * whisker};
-                addLine(lines, b, tip, (0.04f + 0.25f * fade) * strand.strength, 0.4f * size_);
-            }
+        // ところどころに短いひげを生やす。
+        for (size_t i = 10; i + 1 < count; i += 4) {
+            const float fade = 1 - static_cast<float>(i) / count;
+            const Vec2 b = strand.nodes[i + 1];
+            const Vec2 heading = direction(strand.nodes[i], b);
+            const float whisker = (1.5f + 2 * fade) * size_;
+            const Vec2 tip{b.x + (-heading.y + heading.x * 0.6f) * whisker,
+                           b.y + (heading.x + heading.y * 0.6f) * whisker};
+            addLine(lines, b, tip, (0.04f + 0.25f * fade) * strand.strength, 0.4f * size_);
         }
     }
 }
@@ -222,28 +224,27 @@ void Jellyfish::drawBell(LineRenderer& lines, double time) const {
     const float width = bellWidth();
     const float height = bellHeight();
 
-    // 大きさの違う傘の輪郭を重ねて、厚みを出す。一番外を濃くし、内側ほど薄くする。
-    constexpr int kLayers = 9;
+    // 少しずつ縮めた傘の輪郭を、頂点の近くに寄せて重ねる。内側ほど暗くし、下側は透けさせる。
+    constexpr int kLayers = 11;
     for (int layer = 0; layer < kLayers; ++layer) {
-        const float shrink = 1 - layer * 0.085f;
-        const float inward = static_cast<float>(layer - 1) / (kLayers - 2);
-        const float alpha = layer == 0 ? 0.46f
-                                       : (0.16f - 0.115f * inward) *
-                                             (1 + 0.4f * wave(time, 0.7, layer * 1.7f));
-        // 左右の端に近づくほど薄くする。輪郭だけは端まで残す。
-        const float edge = layer == 0 ? 0.45f : 0.1f;
-        const float lineWidth = (layer == 0 ? 0.55f : 0.35f) * size_;
+        const float shrink = 1 - layer * 0.047f;
+        const float outer = 1 - static_cast<float>(layer) / kLayers;
+        const float alpha = layer == 0 ? 0.65f
+                                       : 0.5f * std::pow(outer, 2.5f) *
+                                             (1 + 0.2f * wave(time, 0.7, layer * 1.7f));
+        const float lineWidth = (layer == 0 ? 0.9f : 0.75f) * size_;
         Vec2 previous;
         for (int i = 0; i <= 36; ++i) {
             const float angle = static_cast<float>(i) / 36 * kPi;
             const float rise = std::max(std::sin(angle), 0.0f);
-            const float jitter = wave(time, 1.3, angle * 9 + layer * 2.1f) * 0.6f * size_;
+            const float jitter = wave(time, 1.3, angle * 9 + layer * 2.1f) * 0.8f * size_;
             const Vec2 point = toWorld(-std::cos(angle) * width * shrink,
                                        -std::pow(rise, 0.8f) * height * shrink +
                                            (1 - shrink) * 6 * size_ + jitter);
             if (i > 0) {
-                addLine(lines, previous, point, alpha * (edge + (1 - edge) * rise * rise),
-                        lineWidth * (0.5f + 0.6f * rise));
+                // 一番外の輪郭だけは、縁まで残す。
+                const float reach = layer == 0 ? 0.2f + 0.8f * rise : 0.06f + 0.94f * rise * rise;
+                addLine(lines, previous, point, alpha * reach, lineWidth * (0.5f + 0.6f * rise));
             }
             previous = point;
         }

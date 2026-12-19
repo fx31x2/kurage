@@ -14,7 +14,7 @@ constexpr DWORD kStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
 constexpr DWORD kExStyle = WS_EX_TOPMOST;
 
 constexpr int kWidth = 320;
-constexpr int kHeight = 140;
+constexpr int kHeight = 200;
 constexpr int kMargin = 20;
 
 }  // namespace
@@ -45,7 +45,8 @@ bool SettingsWindow::create(HINSTANCE instance, HWND owner, UINT message) {
                             nullptr, instance, this);
     if (!hwnd_) return false;
     createControls(instance);
-    return countLabel_ && countValue_ && countSlider_ && autostartCheck_;
+    return countLabel_ && countValue_ && countSlider_ && displayLabel_ && displayList_ &&
+           autostartCheck_;
 }
 
 void SettingsWindow::createControls(HINSTANCE instance) {
@@ -60,6 +61,8 @@ void SettingsWindow::createControls(HINSTANCE instance) {
     SendMessageW(countSlider_, TBM_SETRANGE, FALSE,
                  MAKELPARAM(Settings::kMinJellyfish, Settings::kMaxJellyfish));
     SendMessageW(countSlider_, TBM_SETPAGESIZE, 0, 5);
+    displayLabel_ = add(WC_STATICW, L"表示するディスプレイ", SS_LEFT);
+    displayList_ = add(WC_COMBOBOXW, L"", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST);
     autostartCheck_ = add(WC_BUTTONW, L"PC起動時に開く", WS_TABSTOP | BS_AUTOCHECKBOX);
 }
 
@@ -67,6 +70,7 @@ void SettingsWindow::open(const Settings& settings) {
     settings_ = settings;
     SendMessageW(countSlider_, TBM_SETPOS, TRUE, settings_.jellyfishCount);
     showCount();
+    showDisplays();
     showAutostart();
 
     // 開いているときは動かさず、前に出すだけにする。
@@ -99,7 +103,8 @@ void SettingsWindow::layout() {
     metrics.cbSize = sizeof(metrics);
     SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(metrics), &metrics, 0, dpi_);
     const HFONT font = CreateFontIndirectW(&metrics.lfMessageFont);
-    for (const HWND control : {countLabel_, countValue_, countSlider_, autostartCheck_}) {
+    for (const HWND control :
+         {countLabel_, countValue_, countSlider_, displayLabel_, displayList_, autostartCheck_}) {
         SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
     }
     if (font_) DeleteObject(font_);
@@ -113,12 +118,34 @@ void SettingsWindow::layout() {
     place(countValue_, kWidth - kMargin - 80, 20, 80, 20);
     // スライダーの溝は内側に描かれるので、その分だけ広げて端を揃える。
     place(countSlider_, kMargin - 8, 48, kWidth - (kMargin - 8) * 2, 32);
-    place(autostartCheck_, kMargin, 96, kWidth - kMargin * 2, 24);
+    place(displayLabel_, kMargin, 92, kWidth - kMargin * 2, 20);
+    // 高さには、開いたときの一覧の分も含める。
+    place(displayList_, kMargin, 116, kWidth - kMargin * 2, 200);
+    place(autostartCheck_, kMargin, 156, kWidth - kMargin * 2, 24);
 }
 
 void SettingsWindow::showCount() {
     const std::wstring text = std::to_wstring(settings_.jellyfishCount) + L"匹";
     SetWindowTextW(countValue_, text.c_str());
+}
+
+void SettingsWindow::showDisplays() {
+    displays_ = listDisplays();
+    SendMessageW(displayList_, CB_RESETCONTENT, 0, 0);
+    int selected = -1;
+    for (size_t i = 0; i < displays_.size(); ++i) {
+        SendMessageW(displayList_, CB_ADDSTRING, 0,
+                     reinterpret_cast<LPARAM>(displays_[i].label.c_str()));
+        if (displays_[i].id == settings_.display) selected = static_cast<int>(i);
+    }
+    // 選んでいたディスプレイが外れているときは、いま映しているメインを選んでおく。
+    if (selected < 0) {
+        const std::wstring current = findDisplay(settings_.display).id;
+        for (size_t i = 0; i < displays_.size(); ++i) {
+            if (displays_[i].id == current) selected = static_cast<int>(i);
+        }
+    }
+    SendMessageW(displayList_, CB_SETCURSEL, selected, 0);
 }
 
 void SettingsWindow::showAutostart() {
@@ -147,8 +174,19 @@ LRESULT SettingsWindow::handle(UINT message, WPARAM wParam, LPARAM lParam) {
         layout();
         return 0;
     }
+    case WM_DISPLAYCHANGE:
+        showDisplays();
+        return 0;
     case WM_COMMAND:
         if (LOWORD(wParam) == IDCANCEL) ShowWindow(hwnd_, SW_HIDE);
+        if (reinterpret_cast<HWND>(lParam) == displayList_ && HIWORD(wParam) == CBN_SELCHANGE) {
+            const LRESULT index = SendMessageW(displayList_, CB_GETCURSEL, 0, 0);
+            if (index >= 0 && static_cast<size_t>(index) < displays_.size() &&
+                displays_[index].id != settings_.display) {
+                settings_.display = displays_[index].id;
+                SendMessageW(owner_, message_, 0, 0);
+            }
+        }
         if (reinterpret_cast<HWND>(lParam) == autostartCheck_ && HIWORD(wParam) == BN_CLICKED) {
             autostart::setEnabled(SendMessageW(autostartCheck_, BM_GETCHECK, 0, 0) == BST_CHECKED);
             // 登録できなかったときは、チェックも元に戻す。

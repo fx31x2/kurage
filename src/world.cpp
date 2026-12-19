@@ -14,6 +14,14 @@ World::World(Vec2 bounds, int count) : bounds_(bounds) {
     setCount(count);
 }
 
+void World::resize(Vec2 bounds) {
+    if (bounds.x == bounds_.x && bounds.y == bounds_.y) return;
+    if (bounds_.x > 0 && bounds_.y > 0 && bounds.x > 0 && bounds.y > 0) {
+        for (Jellyfish& jellyfish : jellyfish_) jellyfish.rescale(bounds_, bounds);
+    }
+    bounds_ = bounds;
+}
+
 void World::setCount(int count) {
     while (static_cast<int>(jellyfish_.size()) > count) jellyfish_.pop_back();
     while (static_cast<int>(jellyfish_.size()) < count) addJellyfish();

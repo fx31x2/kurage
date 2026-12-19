@@ -2,6 +2,9 @@
 
 #include <windows.h>
 
+#include <vector>
+
+#include "display.h"
 #include "settings.h"
 
 // 設定画面。変えた内容はその場で反映される。
@@ -27,6 +30,7 @@ private:
     void layout();
     void showCount();
     void showAutostart();
+    void showDisplays();
     SIZE windowSize() const;
     int pixels(int value) const { return MulDiv(value, dpi_, USER_DEFAULT_SCREEN_DPI); }
 
@@ -35,9 +39,12 @@ private:
     HWND countLabel_ = nullptr;
     HWND countValue_ = nullptr;
     HWND countSlider_ = nullptr;
+    HWND displayLabel_ = nullptr;
+    HWND displayList_ = nullptr;
     HWND autostartCheck_ = nullptr;
     UINT message_ = 0;
     UINT dpi_ = USER_DEFAULT_SCREEN_DPI;
     HFONT font_ = nullptr;
     Settings settings_;
+    std::vector<Display> displays_;
 };

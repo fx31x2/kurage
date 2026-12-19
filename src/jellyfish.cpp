@@ -79,6 +79,25 @@ void Jellyfish::update(double time, float dt, Vec2 bounds, std::mt19937& random)
     trail(arms_, {0.16f, -8, 6, 0.4f, 0.35f}, time);
 }
 
+void Jellyfish::rescale(Vec2 from, Vec2 to) {
+    const auto fit = [from, to](Vec2 point) {
+        return Vec2{point.x / from.x * to.x, point.y / from.y * to.y};
+    };
+    const Vec2 moved = fit(position_);
+    const Vec2 shift{moved.x - position_.x, moved.y - position_.y};
+    position_ = moved;
+    destination_ = fit(destination_);
+    // 触手は伸び縮みさせず、そのまま一緒に動かす。
+    for (std::vector<Strand>* strands : {&tentacles_, &arms_}) {
+        for (Strand& strand : *strands) {
+            for (Vec2& node : strand.nodes) {
+                node.x += shift.x;
+                node.y += shift.y;
+            }
+        }
+    }
+}
+
 // 画面のどこかを次の行き先にする。急いだり、ゆっくり漂ったり、泳ぎ方も毎回変える。
 void Jellyfish::chooseDestination(Vec2 bounds, std::mt19937& random) {
     // 均等に選ぶと通り道の真ん中に集まるので、端のほうを選びやすくする。

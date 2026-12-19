@@ -64,7 +64,8 @@ bool App::create(HINSTANCE instance) {
 
     hwnd_ = CreateWindowExW(0, kWindowClass, L"Kurage", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                             instance, this);
-    if (!hwnd_ || !overlay_.create(instance) ||
+    settings_ = Settings::load();
+    if (!hwnd_ || !overlay_.create(instance, settings_.display) ||
         !clickTarget_.create(instance, hwnd_, kJellyfishMessage) ||
         !menu_.create(instance, hwnd_) ||
         !settingsWindow_.create(instance, hwnd_, kSettingsMessage)) {
@@ -76,7 +77,6 @@ bool App::create(HINSTANCE instance) {
     tray_->add();
 
     autostart::refresh();
-    settings_ = Settings::load();
     world_.emplace(overlay_.size(), settings_.jellyfishCount);
     lastFrame_ = Clock::now();
     return SetTimer(hwnd_, kFrameTimer, kFrameMilliseconds, nullptr) != 0;
@@ -99,8 +99,11 @@ void App::drawFrame() {
 // ウィンドウを動かすのは重いので、カーソルの近くにいる1匹だけを押せるようにする。
 void App::placeClickTarget() {
     const float scale = overlay_.scale();
+    const POINT origin = overlay_.origin();
     POINT cursor{};
     GetCursorPos(&cursor);
+    cursor.x -= origin.x;
+    cursor.y -= origin.y;
 
     const std::vector<Jellyfish>& jellyfish = world_->jellyfish();
     float nearest = kReach;
@@ -123,7 +126,7 @@ void App::placeClickTarget() {
     std::vector<Vec2> outline = target->bellOutline();
     for (Vec2& point : outline) point = {point.x * scale, point.y * scale};
     const Vec2 position = target->position();
-    clickTarget_.place({position.x * scale, position.y * scale}, outline);
+    clickTarget_.place({position.x * scale + origin.x, position.y * scale + origin.y}, outline);
 }
 
 void App::toggleJellyfishMenu() {
@@ -136,8 +139,14 @@ void App::toggleJellyfishMenu() {
 }
 
 void App::applySettings() {
+    const bool moved = settingsWindow_.settings().display != settings_.display;
     settings_ = settingsWindow_.settings();
     world_->setCount(settings_.jellyfishCount);
+    if (moved) {
+        // 前のディスプレイにメニューを残さない。
+        menu_.close();
+        if (!overlay_.showOn(settings_.display)) overlay_.recover();
+    }
     settings_.save();
 }
 

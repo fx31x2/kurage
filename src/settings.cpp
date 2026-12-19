@@ -11,6 +11,7 @@ namespace {
 
 constexpr wchar_t kSection[] = L"Kurage";
 constexpr wchar_t kJellyfishCount[] = L"JellyfishCount";
+constexpr wchar_t kDisplay[] = L"Display";
 
 std::wstring folder() {
     PWSTR path = nullptr;
@@ -29,10 +30,14 @@ Settings Settings::load() {
     const std::wstring directory = folder();
     if (directory.empty()) return settings;
 
+    const std::wstring file = directory + L"\\settings.ini";
     const int count = static_cast<int>(
-        GetPrivateProfileIntW(kSection, kJellyfishCount, settings.jellyfishCount,
-                              (directory + L"\\settings.ini").c_str()));
+        GetPrivateProfileIntW(kSection, kJellyfishCount, settings.jellyfishCount, file.c_str()));
     settings.jellyfishCount = std::clamp(count, kMinJellyfish, kMaxJellyfish);
+
+    wchar_t display[1024]{};
+    GetPrivateProfileStringW(kSection, kDisplay, L"", display, ARRAYSIZE(display), file.c_str());
+    settings.display = display;
     return settings;
 }
 
@@ -42,7 +47,8 @@ bool Settings::save() const {
     if (!CreateDirectoryW(directory.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) {
         return false;
     }
+    const std::wstring file = directory + L"\\settings.ini";
     return WritePrivateProfileStringW(kSection, kJellyfishCount,
-                                      std::to_wstring(jellyfishCount).c_str(),
-                                      (directory + L"\\settings.ini").c_str());
+                                      std::to_wstring(jellyfishCount).c_str(), file.c_str()) &&
+           WritePrivateProfileStringW(kSection, kDisplay, display.c_str(), file.c_str());
 }

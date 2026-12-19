@@ -17,6 +17,8 @@ public:
     void draw(LineRenderer& lines, double time) const;
 
     Vec2 position() const { return position_; }
+    // 泳げる範囲の大きさが変わったとき、範囲の中で同じ割合の場所へ移す。
+    void rescale(Vec2 from, Vec2 to);
     // 傘の輪郭。position からの相対位置で返す。
     std::vector<Vec2> bellOutline() const;
 

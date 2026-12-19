@@ -19,6 +19,7 @@ add_executable(Kurage WIN32
     src/app.rc
     src/autostart.cpp
     src/click_target.cpp
+    src/display.cpp
     src/jellyfish.cpp
     src/jellyfish_menu.cpp
     src/line_renderer.cpp

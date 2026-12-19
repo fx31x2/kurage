@@ -13,7 +13,8 @@ class World {
 public:
     World(Vec2 bounds, int count);
 
-    void resize(Vec2 bounds) { bounds_ = bounds; }
+    // クラゲは範囲の中で同じ割合の場所へ移る。
+    void resize(Vec2 bounds);
     void setCount(int count);
     // 前回から経った秒数だけ進める。
     void advance(double elapsed);

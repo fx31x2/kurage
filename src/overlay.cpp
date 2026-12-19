@@ -1,5 +1,7 @@
 #include "overlay.h"
 
+#include "display.h"
+
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -29,7 +31,7 @@ Overlay::~Overlay() {
     if (hwnd_) DestroyWindow(hwnd_);
 }
 
-bool Overlay::create(HINSTANCE instance) {
+bool Overlay::create(HINSTANCE instance, const std::wstring& display) {
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = windowProc;
@@ -40,10 +42,13 @@ bool Overlay::create(HINSTANCE instance) {
     // LAYERED と TRANSPARENT の両方がないと、他のアプリにクリックが届かない。
     constexpr DWORD exStyle = WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT |
                               WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-    width_ = GetSystemMetrics(SM_CXSCREEN);
-    height_ = GetSystemMetrics(SM_CYSCREEN);
-    hwnd_ = CreateWindowExW(exStyle, kWindowClass, L"Kurage", WS_POPUP, 0, 0, width_, height_,
-                            nullptr, nullptr, instance, this);
+    display_ = display;
+    const RECT rect = findDisplay(display_).rect;
+    origin_ = {rect.left, rect.top};
+    width_ = rect.right - rect.left;
+    height_ = rect.bottom - rect.top;
+    hwnd_ = CreateWindowExW(exStyle, kWindowClass, L"Kurage", WS_POPUP, origin_.x, origin_.y,
+                            width_, height_, nullptr, nullptr, instance, this);
     if (!hwnd_) return false;
     // 全画面アプリと誤認されると、通知が止まりタスクバーも隠れる。
     SetPropW(hwnd_, L"NonRudeHWND", reinterpret_cast<HANDLE>(TRUE));
@@ -125,10 +130,20 @@ bool Overlay::createSwapChain() {
            SUCCEEDED(composition_->Commit());
 }
 
-bool Overlay::fitToPrimaryDisplay() {
-    width_ = GetSystemMetrics(SM_CXSCREEN);
-    height_ = GetSystemMetrics(SM_CYSCREEN);
-    SetWindowPos(hwnd_, HWND_TOPMOST, 0, 0, width_, height_, SWP_NOACTIVATE);
+bool Overlay::showOn(const std::wstring& display) {
+    display_ = display;
+    return fitToDisplay();
+}
+
+bool Overlay::fitToDisplay() {
+    const RECT rect = findDisplay(display_).rect;
+    origin_ = {rect.left, rect.top};
+    width_ = rect.right - rect.left;
+    height_ = rect.bottom - rect.top;
+    // 拡大率の違うディスプレイへ移ると、動かしている途中に WM_DPICHANGED が届く。
+    fitting_ = true;
+    SetWindowPos(hwnd_, HWND_TOPMOST, origin_.x, origin_.y, width_, height_, SWP_NOACTIVATE);
+    fitting_ = false;
     scale_ = displayScale(hwnd_);
 
     // バッファへの参照が残っていると、大きさを変えられない。
@@ -173,7 +188,8 @@ LRESULT CALLBACK Overlay::windowProc(HWND hwnd, UINT message, WPARAM wParam, LPA
     switch (message) {
     case WM_DISPLAYCHANGE:
     case WM_DPICHANGED:
-        if (self && self->swapChain_) self->fitToPrimaryDisplay();
+        // つないでいたディスプレイが外れたら、メインに移る。
+        if (self && self->swapChain_ && !self->fitting_) self->fitToDisplay();
         return 0;
     case WM_NCDESTROY:
         RemovePropW(hwnd, L"NonRudeHWND");
